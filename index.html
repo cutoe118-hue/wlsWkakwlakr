@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 Todo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <h1>오늘의 일정</h1>
+    <p id="today"></p>
+  </header>
+
+  <!-- Progress Section -->
+  <section class="progress-box">
+    <div class="progress-label">
+      <span>달성률</span>
+      <span id="percent">0%</span>
+    </div>
+    <div class="progress-bar"><div id="bar"></div></div>
+  </section>
+
+  <!-- Controls -->
+  <section class="controls">
+    <label><input type="checkbox" id="darkToggle"> 다크모드</label>
+    <button id="reset">체크 초기화</button>
+  </section>
+
+  <!-- Todo List -->
+  <section id="todo"></section>
+
+</div>
+
+<script>
+// ==================== PDF 파싱 완료된 11/27 & 11/28 데이터 ====================
+const tasks = [
+  // 11/27
+  {"date":"11/27","text":"목 13:00~14:00 미시경제학 1단원 1~10p (상세 학습)"},
+  {"date":"11/27","text":"목 14:00~15:00 투자론 1단원 1~10p (상세 학습)"},
+  {"date":"11/27","text":"목 15:00~16:00 경영학원론 1강 15p 정리 및 암기 (1/2)"},
+  {"date":"11/27","text":"목 17:00~18:00 미시경제학 1단원 11~20p"},
+  {"date":"11/27","text":"목 18:00~19:00 조직이론과 설계 1단원 공부 (핵심 개념 정리)"},
+  {"date":"11/27","text":"목 20:00~21:00 투자론 1단원 11~20p"},
+  {"date":"11/27","text":"목 21:00~22:00 경영학원론 1강 15p 정리 및 암기 (2/2)"},
+  {"date":"11/27","text":"목 22:00~23:00 미시경제학 1단원 21~30p"},
+  {"date":"11/27","text":"목 23:00~24:00 조직이론과 설계 1단원 족보 풀기 및 오픈북 위치 파악"},
+
+  // 11/28 (내일 일정 - 오늘은 출력 X)
+  {"date":"11/28","text":"금 15:00~16:00 미시경제학 1단원 31~40p"},
+  {"date":"11/28","text":"금 16:00~17:00 투자론 1단원 21~30p"},
+  {"date":"11/28","text":"금 17:00~18:00 조직이론과 설계 2단원 공부 (핵심 개념 정리)"},
+  {"date":"11/28","text":"금 19:00~20:00 미시경제학 1단원 41~50p"},
+  {"date":"11/28","text":"금 20:00~21:00 경영학원론 2강 30p 정리 및 암기"},
+  {"date":"11/28","text":"금 21:00~22:00 투자론 1단원 31~40p"},
+  {"date":"11/28","text":"금 22:00~23:00 조직이론과 설계 2단원 족보 풀기 및 오픈북 위치 파악"},
+  {"date":"11/28","text":"금 23:00~24:00 미시경제학 1단원 51~60p (1단원 완료)"}
+];
+
+// ==================== 오늘 날짜 = PC 날짜 ====================
+function getTodayTasks() {
+  const now = new Date();
+  const key = (now.getMonth()+1) + "/" + now.getDate(); // 예: 11/27
+  return tasks.filter(t => t.date === key);
+}
+
+// ==================== LocalStorage ====================
+let state = JSON.parse(localStorage.getItem("today_state") || '{"checked":{}, "dark":false}');
+function save() { localStorage.setItem("today_state", JSON.stringify(state)); }
+
+// ==================== 렌더링 ====================
+function render(){
+  const box = document.getElementById("todo");
+  const todays = getTodayTasks();
+
+  // 오늘 날짜 표시
+  document.getElementById("today").textContent =
+    new Date().toLocaleDateString('ko-KR', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  // 할 일 생성
+  box.innerHTML = "";
+  todays.forEach((t, i) => {
+    const id = "t_"+i;
+    const checked = !!state.checked[id];
+    const div = document.createElement("div");
+    div.className = "task";
+    div.innerHTML = `
+      <label>
+        <input type="checkbox" id="${id}" ${checked ? "checked" : ""}>
+        <span>${t.text}</span>
+      </label>`;
+    box.appendChild(div);
+
+    div.querySelector("input").addEventListener("change", e => {
+      state.checked[id] = e.target.checked;
+      save();
+      updateProgress();
+    });
+  });
+
+  updateProgress();
+}
+
+// ==================== 진행률 ====================
+function updateProgress(){
+  const todays = getTodayTasks();
+  if (todays.length === 0) {
+    document.getElementById("percent").textContent = "0%";
+    document.getElementById("bar").style.width = "0%";
+    return;
+  }
+
+  let done = 0;
+  todays.forEach((t, i) => {
+    if(state.checked["t_"+i]) done++;
+  });
+
+  const pct = Math.round(done / todays.length * 100);
+  document.getElementById("percent").textContent = pct + "%";
+  document.getElementById("bar").style.width = pct + "%";
+}
+
+// ==================== 다크모드 ====================
+document.getElementById("darkToggle").addEventListener("change", e => {
+  document.documentElement.classList.toggle("dark", e.target.checked);
+  state.dark = e.target.checked;
+  save();
+});
+if(state.dark){
+  document.documentElement.classList.add("dark");
+  document.getElementById("darkToggle").checked = true;
+}
+
+// ==================== 리셋 ====================
+document.getElementById("reset").addEventListener("click", () => {
+  if(confirm("모든 체크를 초기화할까요?")){
+    state.checked = {};
+    save();
+    render();
+  }
+});
+
+// 시작
+render();
+</script>
+
+</body>
+</html>
